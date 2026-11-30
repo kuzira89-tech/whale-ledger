@@ -78,6 +78,11 @@ def main() -> int:
                 bad(f"hreflang {lg}가 없는 페이지를 가리킴: {alts[lg]}")
         if re.search(r"<script\b", html, re.I):
             bad("브라우저 스크립트가 들어 있음")
+        # 전환 이름이 한 페이지에서 겹치면 브라우저가 화면 전환을 통째로 건너뛴다. 눈에는 안 보이는 고장이다.
+        vt = re.findall(r"view-transition-name:([^;\"']*)", html)
+        dup = sorted({n for n in vt if vt.count(n) > 1})
+        if dup or any(not re.fullmatch(r"t-[a-z0-9][a-z0-9-]*", n) for n in vt):
+            bad(f"화면 전환 이름이 겹치거나 비어 있음: {dup or [n for n in vt if not re.fullmatch(r't-[a-z0-9][a-z0-9-]*', n)][:3]}")
         text = re.sub(r"<[^>]+>", " ", html)
         left = re.search(r"\{[a-z_]+\}", text)
         if left:

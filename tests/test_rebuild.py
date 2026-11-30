@@ -253,5 +253,30 @@ class TestKeyNormalization(unittest.TestCase):
         self.assertIn("SIRI", keys[0] & keys[1] & keys[2])
 
 
+class TestShortLabels(unittest.TestCase):
+    """좁은 자리에 넣는 이름과, 화면 전환 때 같은 종목을 잇는 이름."""
+
+    def test_short_name_drops_company_form_and_keeps_whole_words(self):
+        self.assertEqual(build.short_name("ELECTRONIC ARTS INC"), "Electronic Arts")
+        long = build.short_name("INTERNATIONAL FLAVORS & FRAGRANCES INC")
+        self.assertTrue(long.endswith("…"))
+        self.assertLessEqual(len(long), 19)
+        self.assertNotIn(" …", long)
+
+    def test_short_name_keeps_share_class(self):
+        a, b = build.short_name("LENNAR CORP CL A"), build.short_name("LENNAR CORP CL B")
+        self.assertNotEqual(a, b)
+
+    def test_short_name_never_returns_empty(self):
+        self.assertTrue(build.short_name("INC"))
+        self.assertLessEqual(len(build.short_name("SUPERCALIFRAGILISTICEXPIALIDOCIOUS HOLDINGS")), 18)
+
+    def test_transition_names_are_css_safe_and_distinct_for_options(self):
+        names = [build.vt_name(k) for k in ("BRK.B", "SPY", "SPY:PUT", "SPY:CALL", "037833100")]
+        self.assertEqual(len(set(names)), len(names))
+        for n in names:
+            self.assertRegex(n, r"^t-[a-z0-9][a-z0-9-]*$")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
